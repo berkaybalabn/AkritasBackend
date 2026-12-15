@@ -329,3 +329,5 @@ Bu bölüm dokümanın belirsiz bıraktığı yerlerde kodda verilen kararları 
 * **Komşuluk:** kendi ilçesine komşu rakip ilçeye saldırılır. Uygun hedef yoksa (hepsi kilitliyse) kural gevşetilir.
 * **Kuşatma:** bir oyuncu hiç ilçesi kalmayınca rakibi 7-0 ile kuşatmayı başlatır; saldıran sırayı kaybetmez, kapılar sırayla yıkılır. Saldıran yanılırsa savunan, saldıranın bir ilçesini geri alır (`districts/claim/`, `kind=retake`), faz tekrar `challenge`, sıra savunana geçer. Kapı hasarı maç boyunca kalıcıdır. Süre dolarsa ilçe sayısı, eşitse yıkılan kapı sayısı karar verir.
 * **Bitiş nedenleri:** `time_up`, `capital_conquered`, `forfeit`, `disconnect`, `expired`, `cancelled` (`all_conquered` artık üretilmez).
+* **Zorluk:** sorular `difficulty` (1-3) taşır. Kuşatmada kapılar sırayla 1,1,2,2,3 zorlukta sorulur; normal oyunda tur ilerledikçe zorlaşır.
+* **Joker:** oyuncu başına maçta bir kez, soru ekranındayken: çoktan seçmelide iki yanlış şık elenir, sayısal tahminde ±%50 aralık ipucu görünür (yalnızca kullanana).

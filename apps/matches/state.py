@@ -137,6 +137,7 @@ def build_state(match, viewer, now):
                 "ability": turn.ability,
                 "duel": turn.duel,
                 "category_hidden": turn.hidden_category,
+                "difficulty": turn.question.difficulty,
                 "started_at": _iso(turn.question_started_at),
                 "deadline": _iso(deadline_of(turn)),
                 "must_answer": role is not None and getattr(turn, f"{role}_answered_at") is None,

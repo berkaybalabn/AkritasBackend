@@ -24,6 +24,8 @@
 
 - **v2.0 kuralları:** komşuluk (`constants.ADJACENCY`), 8 piyon yeteneği (`abilities.py` tanımlar, `engine.activate_ability` kurallar, durum `Match.effects`), Başkent Kuşatması (`Phase.CAPITAL_SIEGE`, `MatchCapitalGate`, `selection_kind=retake`). Tur başına süre `MatchTurn.time_limit_seconds`. Ayrıntı: `docs/akritas-proje-dokumani-v2.md` §9.
 
+- **Zorluk ve joker:** `Question.difficulty` (1 kolay, 2 orta, 3 zor). `engine.question_difficulty`: kuşatmada kapı sırasına göre 1,1,2,2,3; normal oyunda tur 1-4 kolay, 5-11 orta, sonrası zor (seviyede soru yoksa en yakın seviye). Joker: oyuncu başına maçta 1 kez, `POST /matches/{id}/joker/`; çoktan seçmelide 2 yanlış şıkkı eler, sayısal tahminde doğru cevabı içeren ±%50'lik aralık verir; ipucu yalnızca kullanan oyuncunun `state.joker.hint` alanında görünür. Soru havuzu `seed_data.py` (kategori `pop_culture` = "Kültür & Sanat": edebiyat, müzik, sinema/tiyatro, sanat); `seed_questions` tekrar çalıştırılabilir.
+
 ## Bekleyen işler
 - Seed soruları (`apps/questions/seed_data.py`) içerik olarak gözden geçirilmeli, havuz büyütülmeli.
 - Frontend ve App Platform deploy (spec §8, adım 3-4).
