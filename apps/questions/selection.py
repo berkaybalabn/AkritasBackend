@@ -12,7 +12,7 @@ def choose_category(recent, candidates, rng=random):
     return rng.choice(pool)
 
 
-def pick_question(recent_categories, used_question_ids, rng=random):
+def pick_question(recent_categories, used_question_ids, rng=random, force_category=None):
     """Maçta sorulmamış, kategori kuralına uyan rastgele bir soru döndürür.
 
     Soru havuzu tükenirse (çok uzun maç) son çare olarak tekrar sorulmasına izin verilir.
@@ -25,6 +25,9 @@ def pick_question(recent_categories, used_question_ids, rng=random):
         categories = set(active.values_list("category", flat=True))
     if not categories:
         raise LookupError("Soru havuzu boş. `python manage.py seed_questions` çalıştırın.")
-    category = choose_category(recent_categories, categories, rng)
+    if force_category and force_category in categories:  # Şeyhülislam fetvası / Kazasker düellosu
+        category = force_category
+    else:
+        category = choose_category(recent_categories, categories, rng)
     ids = list(fresh.filter(category=category).values_list("id", flat=True))
     return Question.objects.get(id=rng.choice(ids))

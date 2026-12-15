@@ -21,12 +21,19 @@ class CreateMatchSerializer(serializers.Serializer):
 
 
 class StartTurnSerializer(serializers.Serializer):
-    target_district_code = serializers.ChoiceField(choices=DISTRICT_CODES, required=False, allow_null=True)
+    # İlçe kodu ya da (kuşatmada, Lağımcı ile) sur kapısı kodu
+    target_district_code = serializers.CharField(required=False, allow_null=True)
 
 
 class AnswerSerializer(serializers.Serializer):
     option_index = serializers.IntegerField(required=False)
     numeric_value = serializers.FloatField(required=False)
+
+
+class AbilitySerializer(serializers.Serializer):
+    ability_type = serializers.CharField(required=False)
+    target_district_code = serializers.ChoiceField(choices=DISTRICT_CODES, required=False)
+    chosen_category = serializers.CharField(required=False)
 
 
 class DistrictSerializer(serializers.Serializer):
@@ -145,6 +152,16 @@ class DistrictForfeitView(APIView):
         data.is_valid(raise_exception=True)
         code = data.validated_data["district_code"]
         state, _ = _run(request, match_id, lambda m, now: engine.forfeit_district(m, request.user, code, now))
+        return Response(state)
+
+
+class AbilityActivateView(APIView):
+    @extend_schema(request=AbilitySerializer, responses={200: OpenApiTypes.OBJECT})
+    def post(self, request, match_id):
+        data = AbilitySerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        payload = dict(data.validated_data)
+        state, _ = _run(request, match_id, lambda m, now: engine.activate_ability(m, request.user, payload, now))
         return Response(state)
 
 

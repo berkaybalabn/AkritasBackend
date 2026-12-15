@@ -1,7 +1,9 @@
 """Bir oyuncunun gördüğü maç durumu. Doğru cevap yalnızca tur bittikten sonra açıklanır."""
 from apps.questions.models import QuestionType
 
-from .constants import DISTRICTS
+from . import engine
+from .abilities import ABILITIES
+from .constants import ADJACENCY, DISTRICTS, GATES
 from .engine import deadline_of
 from .models import Match, MatchTurn
 
@@ -14,10 +16,10 @@ def _remaining(dt, now):
     return max(0.0, round((dt - now).total_seconds(), 2)) if dt else None
 
 
-def _public_question(q):
+def _public_question(q, hide_category=False):
     data = {
         "id": str(q.id),
-        "category": q.category,
+        "category": None if hide_category else q.category,
         "type": q.question_type,
         "prompt": q.prompt,
         "unit_label": q.unit_label,
@@ -46,10 +48,35 @@ def _revealed_turn(turn):
         "defender_answer": turn.defender_answer,
         "attacker_won": turn.is_attacker_correct,
         "transferred_district_code": turn.transferred_district_code,
+        "target_gate_code": turn.target_gate_code,
+        "stage": turn.stage,
+        "stages": turn.stages,
+        "ability": turn.ability,
+        "defense_ability": turn.defense_ability,
+        "duel": turn.duel,
+        "extra_penalty": turn.extra_penalty,
+    }
+
+
+def _ability_view(match, viewer):
+    key = viewer.avatar if viewer.avatar in ABILITIES else None
+    if key is None:
+        return None
+    info = ABILITIES[key]
+    reason = engine.ability_block_reason(match, viewer)
+    return {
+        "key": key,
+        "name": info["name"],
+        "description": info["description"],
+        "needs": info["needs"],
+        "used": str(viewer.id) in engine._fx(match)["used"],
+        "usable": reason is None,
+        "reason": reason,
     }
 
 
 def build_state(match, viewer, now):
+    fx = engine._fx(match)
     owners = {d.district_code: d.owner_id for d in match.districts.all()}
     counts = {}
     for owner in owners.values():
@@ -66,8 +93,11 @@ def build_state(match, viewer, now):
                 "username": p.username,
                 "is_bot": p.is_bot,
                 "avatar": p.avatar,
-                "slot": slot,  # 1 = mercan, 2 = turkuaz
+                "slot": slot,
                 "district_count": counts.get(p.id, 0),
+                "ability": p.avatar if p.avatar in ABILITIES else None,
+                "ability_used": str(p.id) in fx["used"],
+                "gates_breached": engine._breach_count(match, p.id),
             }
         )
 
@@ -82,21 +112,52 @@ def build_state(match, viewer, now):
                 "attacker_id": str(turn.attacker_id),
                 "defender_id": str(turn.defender_id) if turn.defender_id else None,
                 "target_district_code": turn.target_district_code,
-                "question": _public_question(turn.question),
+                "question": _public_question(turn.question, turn.hidden_category),
+                "target_gate_code": turn.target_gate_code,
+                "stage": turn.stage,
+                "stages": turn.stages,
+                "time_limit_seconds": turn.time_limit_seconds,
+                "ability": turn.ability,
+                "duel": turn.duel,
+                "category_hidden": turn.hidden_category,
                 "started_at": _iso(turn.question_started_at),
                 "deadline": _iso(deadline_of(turn)),
                 "must_answer": role is not None and getattr(turn, f"{role}_answered_at") is None,
                 "you_answered": role is not None and getattr(turn, f"{role}_answered_at") is not None,
             }
         else:
-            last_turn = _revealed_turn(turn)
             if turn.status == MatchTurn.Status.AWAITING_SELECTION:
                 pending = {
                     "kind": turn.selection_kind,
-                    "player_id": str(turn.attacker_id),
+                    "player_id": str(turn.selection_player_id or turn.attacker_id),
                     "turn_id": str(turn.id),
                     "deadline": _iso(match.step_deadline),
                 }
+
+    # Sonuç kartı için son biten tur (tahkimatlı 2. soru sürerken 1. sorunun sonucu da görünsün)
+    resolved = match.turns.select_related("question").exclude(status=MatchTurn.Status.ANSWERING).order_by("-turn_number").first()
+    if resolved is not None:
+        last_turn = _revealed_turn(resolved)
+
+    attackable = []
+    if match.status == Match.Status.IN_PROGRESS and match.phase == Match.Phase.CHALLENGE and match.step == Match.Step.IDLE and match.current_turn_player_id == viewer.id:
+        attackable = engine._attackable(match, viewer.id)
+    armed = fx["armed"]
+
+    gates = []
+    for p in (match.player1, match.player2):
+        if p is None:
+            continue
+        rows = {g.gate_code: g for g in match.gates.filter(defender_id=p.id)}
+        gates.append(
+            {
+                "defender_id": str(p.id),
+                "gates": [
+                    {"code": code, "name": name, "order": i + 1, "is_breached": bool(rows.get(code) and rows[code].is_breached)}
+                    for i, (code, name) in enumerate(GATES)
+                ],
+            }
+        )
 
     result = None
     if match.status in (Match.Status.COMPLETED, Match.Status.CANCELLED):
@@ -124,6 +185,9 @@ def build_state(match, viewer, now):
                 "name": name,
                 "side": side,
                 "owner_id": str(owners[code]) if owners.get(code) else None,
+                "neighbors": ADJACENCY[code],
+                "fortified": code in fx["fortified"],
+                "locked_until_turn": fx["locks"].get(code),
             }
             for code, (name, side) in DISTRICTS.items()
         ],
@@ -133,6 +197,21 @@ def build_state(match, viewer, now):
         "match_remaining_seconds": _remaining(match.ends_at, now) if match.status == Match.Status.IN_PROGRESS else None,
         "step_deadline": _iso(match.step_deadline),
         "step_remaining_seconds": _remaining(match.step_deadline, now),
+        "turn_count": match.turns.count(),
+        "attackable": attackable,
+        "ability": _ability_view(match, viewer),
+        "effects": {
+            "armed_by": armed["player"] if armed else None,
+            "armed_ability": armed["ability"] if armed else None,
+            "mehter_target": fx["mehter_target"],
+            "akinci_chain": fx["akinci_chain"],
+        },
+        "gates": gates,
+        "siege": (
+            {"attacker_id": str(match.current_turn_player_id), "defender_id": str(match.opponent_id(match.current_turn_player_id))}
+            if match.phase == Match.Phase.CAPITAL_SIEGE
+            else None
+        ),
         "active_turn": active_turn,
         "pending_selection": pending,
         "last_turn": last_turn,

@@ -177,13 +177,14 @@ def test_challenge_target_must_belong_to_opponent(pvp, players, t0):
         engine.start_turn(pvp, a, None, t0)
 
 
-def test_last_district_auto_forfeited_and_match_ends(pvp, players, t0):
+def test_last_district_auto_forfeited_and_siege_starts(pvp, players, t0):
     a, b = players
     mcq_only()
     fill_map(pvp, a, b, {"fatih"})
     _, t = play_turn(pvp, a, t0, wrong_answer, target="beyoglu", other=b, other_fn=correct_answer)
-    assert pvp.status == Match.Status.COMPLETED
-    assert pvp.winner_id == b.id and pvp.end_reason == "all_conquered"
+    assert pvp.status == Match.Status.IN_PROGRESS
+    assert pvp.phase == Match.Phase.CAPITAL_SIEGE  # 7-0: başkent kuşatması
+    assert pvp.current_turn_player_id == b.id
 
 
 def test_numeric_challenge_closest_wins_even_outside_tolerance(pvp, players, t0):
@@ -315,19 +316,21 @@ def test_bot_match_runs_to_completion(players, questions, t0, rng, difficulty):
         if match.step == Match.Step.IDLE and match.current_turn_player_id == human.id:
             target = None
             if match.phase == Match.Phase.CHALLENGE:
-                target = rng.choice(engine._owned_by(match, match.opponent_id(human.id)))
+                target = rng.choice(engine._attackable(match, human.id))
             engine.start_turn(match, human, target, t, rng)
         elif match.step == Match.Step.ANSWERING:
             role_defender = turn.defender_id == human.id
             if not (turn.defender_answered_at if role_defender else turn.attacker_answered_at) and human.id in (turn.attacker_id, turn.defender_id):
                 engine.submit_answer(match, turn.id, human, correct_answer(turn.question), t)
-        elif match.step == Match.Step.SELECTING and turn.attacker_id == human.id:
+        elif match.step == Match.Step.SELECTING and turn.selection_player_id == human.id:
             if turn.selection_kind == "claim":
                 engine.claim_district(match, human, engine._free_districts(match)[0], t)
+            elif turn.selection_kind == "retake":
+                engine.claim_district(match, human, engine._owned_by(match, match.opponent_id(human.id))[0], t)
             else:
                 engine.forfeit_district(match, human, engine._owned_by(match, human.id)[0], t)
     assert match.status == Match.Status.COMPLETED
-    assert match.end_reason in {"time_up", "all_conquered"}
+    assert match.end_reason in {"time_up", "capital_conquered"}
 
 
 def test_bot_never_logs_in(players):

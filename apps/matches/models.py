@@ -20,6 +20,7 @@ class Match(models.Model):
         WAITING = "waiting"
         CONQUEST = "conquest"
         CHALLENGE = "challenge"
+        CAPITAL_SIEGE = "capital_siege"
         FINISHED = "finished"
 
     class Status(models.TextChoices):
@@ -59,6 +60,8 @@ class Match(models.Model):
     end_reason = models.CharField(max_length=20, blank=True, default="")  # time_up, all_conquered, forfeit, disconnect, expired
 
     recent_categories = models.JSONField(default=list)
+    # Yetenek durumu: used, armed, mehter_target, fortified, locks, akinci_chain (bkz. engine._fx)
+    effects = models.JSONField(default=dict)
     player1_seen_at = models.DateTimeField(null=True, blank=True)
     player2_seen_at = models.DateTimeField(null=True, blank=True)
 
@@ -94,6 +97,22 @@ class MatchDistrict(models.Model):
         constraints = [models.UniqueConstraint(fields=["match", "district_code"], name="uniq_match_district")]
 
 
+class MatchCapitalGate(models.Model):
+    """Her oyuncunun savunduğu 5 sur kapısı. Hasar maç boyunca kalıcıdır."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    match = models.ForeignKey(Match, on_delete=models.CASCADE, related_name="gates")
+    defender = models.ForeignKey(Player, on_delete=models.PROTECT, related_name="+")
+    gate_code = models.CharField(max_length=20)
+    gate_order = models.PositiveSmallIntegerField()
+    is_breached = models.BooleanField(default=False)
+    breached_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["gate_order"]
+        constraints = [models.UniqueConstraint(fields=["match", "defender", "gate_code"], name="uniq_match_gate")]
+
+
 class MatchTurn(models.Model):
     class Status(models.TextChoices):
         ANSWERING = "answering"
@@ -104,6 +123,7 @@ class MatchTurn(models.Model):
         NONE = ""
         CLAIM = "claim"  # Faz 1: doğru bilen boş ilçe alır
         FORFEIT = "forfeit"  # Faz 2: bilemeyen kendi ilçesini devreder
+        RETAKE = "retake"  # Kuşatma kırıldı: savunan, saldıranın ilçelerinden birini geri alır
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     match = models.ForeignKey(Match, on_delete=models.CASCADE, related_name="turns")
@@ -125,6 +145,18 @@ class MatchTurn(models.Model):
     selection_kind = models.CharField(max_length=10, choices=SelectionKind.choices, blank=True, default="")
     transferred_district_code = models.CharField(max_length=20, null=True, blank=True)
     resolved_at = models.DateTimeField(null=True, blank=True)
+
+    # Kuşatma, yetenek ve çok aşamalı tur alanları
+    target_gate_code = models.CharField(max_length=20, null=True, blank=True)
+    time_limit_seconds = models.IntegerField(default=15)
+    stage = models.PositiveSmallIntegerField(default=1)  # Yeniçeri tahkimatı: 2 soru art arda
+    stages = models.PositiveSmallIntegerField(default=1)
+    ability = models.CharField(max_length=20, blank=True, default="")  # saldıranın bu turda kullandığı yetenek
+    defense_ability = models.CharField(max_length=20, blank=True, default="")  # sipahi / kazasker
+    hidden_category = models.BooleanField(default=False)  # Mehter: kategori gizli
+    duel = models.BooleanField(default=False)  # Kazasker düellosu
+    extra_penalty = models.PositiveSmallIntegerField(default=0)  # Akıncı: ek ilçe kaybı
+    selection_player = models.ForeignKey(Player, on_delete=models.PROTECT, null=True, blank=True, related_name="+")
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["match", "turn_number"], name="uniq_match_turn")]
