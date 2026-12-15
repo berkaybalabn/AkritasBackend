@@ -14,7 +14,7 @@ import secrets
 from datetime import timedelta
 
 from apps.core.exceptions import GameError
-from apps.players.models import Player
+from apps.players.models import BOT_AVATAR, Player
 from apps.questions.models import QuestionType
 from apps.questions.selection import pick_question
 
@@ -78,7 +78,10 @@ def _bot_delay(match, kind, rng=random):
 
 
 def get_bot():
-    bot, _ = Player.objects.get_or_create(is_bot=True, defaults={"username": BOT_USERNAME})
+    bot, _ = Player.objects.get_or_create(is_bot=True, defaults={"username": BOT_USERNAME, "avatar": BOT_AVATAR})
+    if bot.avatar != BOT_AVATAR:
+        bot.avatar = BOT_AVATAR
+        bot.save(update_fields=["avatar"])
     return bot
 
 

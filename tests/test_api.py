@@ -89,3 +89,20 @@ def test_leave_and_schema():
     r = a.post(f"/api/v1/matches/{m['id']}/leave/").json()
     assert r["status"] == "cancelled"
     assert APIClient().get("/api/schema/").status_code == 200
+
+
+def test_avatar_selection_and_profile_update(questions):
+    c = APIClient()
+    r = c.post("/api/v1/players/guest/", {"username": "Ali", "avatar": "kedi"}, format="json")
+    assert r.status_code == 201 and r.json()["avatar"] == "kedi"
+    c.credentials(HTTP_AUTHORIZATION=f"Bearer {r.json()['session_token']}")
+    assert c.get("/api/v1/players/me/").json()["avatar"] == "kedi"
+    r = c.patch("/api/v1/players/me/", {"avatar": "vapur"}, format="json")
+    assert r.status_code == 200 and r.json()["avatar"] == "vapur" and r.json()["username"] == "Ali"
+    assert c.patch("/api/v1/players/me/", {"avatar": "bot"}, format="json").status_code == 400
+    assert c.post("/api/v1/players/guest/", {"username": "Veli", "avatar": "x"}, format="json").status_code == 400
+    # varsayılan piyon + durumda görünür; bot'un piyonu sabit
+    d, _ = login("Can")
+    state = d.post("/api/v1/matches/", {"mode": "bot"}, format="json").json()
+    avatars = {p["username"]: p["avatar"] for p in state["players"]}
+    assert avatars["Can"] == "akrita" and avatars["Bot Akritas"] == "bot"

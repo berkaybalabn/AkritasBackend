@@ -4,6 +4,11 @@ import uuid
 from django.db import models
 
 
+# Seçilebilir piyon karakterleri; "bot" yalnızca bilgisayar rakibine ayrılmıştır.
+AVATARS = ["akrita", "kedi", "simit", "vapur", "lale", "marti", "kule", "cay"]
+BOT_AVATAR = "bot"
+
+
 def new_session_token():
     return secrets.token_urlsafe(32)
 
@@ -14,6 +19,7 @@ class Player(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     username = models.CharField(max_length=20)
     session_token = models.CharField(max_length=64, unique=True, default=new_session_token)
+    avatar = models.CharField(max_length=16, default=AVATARS[0])
     is_bot = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 

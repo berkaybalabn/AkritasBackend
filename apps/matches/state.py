@@ -65,6 +65,7 @@ def build_state(match, viewer, now):
                 "id": str(p.id),
                 "username": p.username,
                 "is_bot": p.is_bot,
+                "avatar": p.avatar,
                 "slot": slot,  # 1 = mercan, 2 = turkuaz
                 "district_count": counts.get(p.id, 0),
             }
