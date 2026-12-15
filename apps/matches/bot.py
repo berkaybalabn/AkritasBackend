@@ -10,7 +10,7 @@ SPEED = {"easy": 1.3, "normal": 1.0, "hard": 0.7}
 
 def think_delay(kind, difficulty, rng):
     """Botun hamleden önce 'düşünme' süresi (saniye)."""
-    low, high = {"start": (1.5, 3.5), "answer": (3.0, 9.0), "select": (1.0, 2.5)}[kind]
+    low, high = {"start": (4.0, 6.0), "answer": (3.0, 9.0), "select": (1.0, 2.5)}[kind]
     return rng.uniform(low, high) * SPEED.get(difficulty, 1.0)
 
 
