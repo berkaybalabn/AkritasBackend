@@ -1,6 +1,6 @@
 # CLAUDE.md — Akritas Backend
 
-Ürün/teknik spesifikasyon: `docs/akritas-proje-dokumani.md`. Frontend repo: `/Users/berkaybalaban/PycharmProjects/AkritasFrontend` (Ebeveyn* projeleri bununla ilgisiz).
+Ürün/teknik spesifikasyon: `docs/akritas-proje-dokumani-v2.md` (güncel; §9 uygulama kararlarını içerir), eski sürüm `docs/akritas-proje-dokumani.md`. Frontend repo: `/Users/berkaybalaban/PycharmProjects/AkritasFrontend` (Ebeveyn* projeleri bununla ilgisiz).
 
 ## Çalıştırma
 - `.venv` Python 3.13 (Docker imajı 3.12). `pip install -r requirements-dev.txt`
@@ -21,6 +21,8 @@
 - Ayarlar tek dosya (`config/settings.py`), ortam değişkenleriyle yönetilir.
 
 - **Piyon karakteri:** `Player.avatar` (`players/models.py` içindeki `AVATARS`; `bot` yalnızca bilgisayara ayrılmış). Guest girişte `avatar` verilir, `GET/PATCH /players/me/` ile değişir, durumdaki `players[].avatar` ile döner. Karakterler: yeniceri, sipahi, lagimci, akinci, topcu, mehter, seyhulislam (dini), kazasker (hukuk). Frontend listesi `src/data/avatars.ts` ile aynı anahtarları kullanmalı.
+
+- **v2.0 kuralları:** komşuluk (`constants.ADJACENCY`), 8 piyon yeteneği (`abilities.py` tanımlar, `engine.activate_ability` kurallar, durum `Match.effects`), Başkent Kuşatması (`Phase.CAPITAL_SIEGE`, `MatchCapitalGate`, `selection_kind=retake`). Tur başına süre `MatchTurn.time_limit_seconds`. Ayrıntı: `docs/akritas-proje-dokumani-v2.md` §9.
 
 ## Bekleyen işler
 - Seed soruları (`apps/questions/seed_data.py`) içerik olarak gözden geçirilmeli, havuz büyütülmeli.
