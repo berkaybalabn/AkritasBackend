@@ -4,8 +4,8 @@ import uuid
 from django.db import models
 
 
-# Seçilebilir piyon karakterleri; "bot" yalnızca bilgisayar rakibine ayrılmıştır.
-AVATARS = ["akrita", "kedi", "simit", "vapur", "lale", "marti", "kule", "cay"]
+# Seçilebilir piyon karakterleri (Osmanlı birlikleri ve ilmiye/adliye); "bot" (Bizans akritası) yalnızca bilgisayar rakibine ayrılmıştır.
+AVATARS = ["yeniceri", "sipahi", "lagimci", "akinci", "topcu", "mehter", "seyhulislam", "kazasker"]
 BOT_AVATAR = "bot"
 
 

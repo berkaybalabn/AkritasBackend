@@ -20,7 +20,7 @@
 - `closest_guess`: tolerans `numeric_tolerance_abs` doluysa o, değilse `oran × |cevap|`.
 - Ayarlar tek dosya (`config/settings.py`), ortam değişkenleriyle yönetilir.
 
-- **Piyon karakteri:** `Player.avatar` (`players/models.py` içindeki `AVATARS`; `bot` yalnızca bilgisayara ayrılmış). Guest girişte `avatar` verilir, `GET/PATCH /players/me/` ile değişir, durumdaki `players[].avatar` ile döner. Frontend listesi `src/data/avatars.ts` ile aynı anahtarları kullanmalı.
+- **Piyon karakteri:** `Player.avatar` (`players/models.py` içindeki `AVATARS`; `bot` yalnızca bilgisayara ayrılmış). Guest girişte `avatar` verilir, `GET/PATCH /players/me/` ile değişir, durumdaki `players[].avatar` ile döner. Karakterler: yeniceri, sipahi, lagimci, akinci, topcu, mehter, seyhulislam (dini), kazasker (hukuk). Frontend listesi `src/data/avatars.ts` ile aynı anahtarları kullanmalı.
 
 ## Bekleyen işler
 - Seed soruları (`apps/questions/seed_data.py`) içerik olarak gözden geçirilmeli, havuz büyütülmeli.

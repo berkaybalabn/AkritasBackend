@@ -93,16 +93,16 @@ def test_leave_and_schema():
 
 def test_avatar_selection_and_profile_update(questions):
     c = APIClient()
-    r = c.post("/api/v1/players/guest/", {"username": "Ali", "avatar": "kedi"}, format="json")
-    assert r.status_code == 201 and r.json()["avatar"] == "kedi"
+    r = c.post("/api/v1/players/guest/", {"username": "Ali", "avatar": "sipahi"}, format="json")
+    assert r.status_code == 201 and r.json()["avatar"] == "sipahi"
     c.credentials(HTTP_AUTHORIZATION=f"Bearer {r.json()['session_token']}")
-    assert c.get("/api/v1/players/me/").json()["avatar"] == "kedi"
-    r = c.patch("/api/v1/players/me/", {"avatar": "vapur"}, format="json")
-    assert r.status_code == 200 and r.json()["avatar"] == "vapur" and r.json()["username"] == "Ali"
+    assert c.get("/api/v1/players/me/").json()["avatar"] == "sipahi"
+    r = c.patch("/api/v1/players/me/", {"avatar": "lagimci"}, format="json")
+    assert r.status_code == 200 and r.json()["avatar"] == "lagimci" and r.json()["username"] == "Ali"
     assert c.patch("/api/v1/players/me/", {"avatar": "bot"}, format="json").status_code == 400
     assert c.post("/api/v1/players/guest/", {"username": "Veli", "avatar": "x"}, format="json").status_code == 400
     # varsayılan piyon + durumda görünür; bot'un piyonu sabit
     d, _ = login("Can")
     state = d.post("/api/v1/matches/", {"mode": "bot"}, format="json").json()
     avatars = {p["username"]: p["avatar"] for p in state["players"]}
-    assert avatars["Can"] == "akrita" and avatars["Bot Akritas"] == "bot"
+    assert avatars["Can"] == "yeniceri" and avatars["Bot Akritas"] == "bot"
