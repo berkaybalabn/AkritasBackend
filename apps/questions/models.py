@@ -8,7 +8,7 @@ class Category(models.TextChoices):
     CHEMISTRY = "chemistry", "Kimya"
     CLOSEST_GUESS = "closest_guess", "En Yakını Tahmin Etme"
     HISTORY = "history", "Tarih"
-    POP_CULTURE = "pop_culture", "Popüler Kültür"
+    POP_CULTURE = "pop_culture", "Kültür & Sanat"
 
 
 class QuestionType(models.TextChoices):
@@ -28,6 +28,8 @@ class Question(models.Model):
     # Cevabı 0 olan sorular için oran işe yaramaz; doluysa oranın yerine geçer.
     numeric_tolerance_abs = models.FloatField(null=True, blank=True)
     unit_label = models.CharField(max_length=30, null=True, blank=True)
+    # 1 kolay, 2 orta, 3 zor: maç ilerledikçe ve kuşatmada kapılar yıkıldıkça zorlaşır
+    difficulty = models.SmallIntegerField(default=1, db_index=True)
     is_active = models.BooleanField(default=True)
 
     def tolerance(self):

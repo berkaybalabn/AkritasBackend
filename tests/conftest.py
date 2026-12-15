@@ -9,7 +9,6 @@ from apps.matches import engine
 from apps.matches.models import Match
 from apps.players.models import Player
 from apps.questions.models import Question
-from apps.questions.seed_data import MULTIPLE_CHOICE, NUMERIC_GUESS
 
 
 @pytest.fixture(autouse=True)
@@ -30,16 +29,9 @@ def rng():
 @pytest.fixture
 def questions(db):
     """Gerçek seed verisi."""
-    for category, prompt, options, correct in MULTIPLE_CHOICE:
-        Question.objects.create(
-            category=category, question_type="multiple_choice", prompt=prompt, options=options,
-            correct_option_index=correct,
-        )
-    for prompt, value, unit, ratio in NUMERIC_GUESS:
-        Question.objects.create(
-            category="closest_guess", question_type="numeric_guess", prompt=prompt,
-            numeric_answer=value, numeric_tolerance_ratio=ratio, unit_label=unit,
-        )
+    from django.core.management import call_command
+
+    call_command("seed_questions", verbosity=0)
 
 
 @pytest.fixture

@@ -279,3 +279,54 @@ def test_siege_time_up_decided_by_breached_gates_when_districts_equal(pvp, playe
         g.save()
     engine._finish_match(pvp, t0, "time_up")
     assert pvp.winner_id == a.id
+
+
+# ------------------------------------------------------------------ zorluk ve joker
+
+def test_difficulty_grows_with_gates_and_turns(pvp):
+    assert engine.question_difficulty(pvp, gate="yedikule") == 1
+    assert engine.question_difficulty(pvp, gate="balat") == 2
+    assert engine.question_difficulty(pvp, gate="sultanahmet") == 3
+    assert engine.question_difficulty(pvp) == 1
+
+
+def test_pick_question_prefers_requested_difficulty(questions):
+    import random
+
+    from apps.questions.selection import pick_question
+
+    q = pick_question([], [], random.Random(1), difficulty=3)
+    assert q.difficulty == 3
+
+
+def test_joker_removes_two_wrong_options_once(pvp, players, t0):
+    a, b = players
+    challenge(pvp, a, b, {"bakirkoy", "uskudar"})
+    engine.start_turn(pvp, a, "fatih", t0)
+    t1 = t0 + secs(1)
+    engine.use_joker(pvp, a, t1)
+    turn = pvp.turns.get()
+    hint = engine._fx(pvp)["joker"]
+    q = turn.question
+    assert len(hint["removed"]) == 2 and q.correct_option_index not in hint["removed"]
+    with pytest.raises(GameError) as e:
+        engine.use_joker(pvp, a, t1)
+    assert e.value.error_code == "joker_unavailable"
+    # rakibin ipucu görmediği durum: state yalnızca kullanana gösterir
+    from apps.matches.state import build_state
+
+    assert build_state(pvp, a, t1)["joker"]["hint"]["removed_options"] == hint["removed"]
+    assert build_state(pvp, b, t1)["joker"]["hint"] is None
+    assert build_state(pvp, b, t1)["joker"]["used"] is False
+
+
+def test_joker_gives_range_for_numeric(pvp, players, t0):
+    a, b = players
+    challenge(pvp, a, b, {"bakirkoy", "uskudar"})
+    Question.objects.exclude(category="closest_guess").update(is_active=False)
+    Question.objects.filter(category="closest_guess").update(is_active=True)
+    engine.start_turn(pvp, a, "fatih", t0)
+    engine.use_joker(pvp, a, t0 + secs(1))
+    lo, hi = engine._fx(pvp)["joker"]["range"]
+    ans = float(pvp.turns.get().question.numeric_answer)
+    assert lo <= ans <= hi

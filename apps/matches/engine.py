@@ -77,6 +77,8 @@ def _fx(match):
     fx.setdefault("fortified", [])  # Yeniçeri tahkimatlı ilçeler
     fx.setdefault("locks", {})  # Topçu kilidi: ilçe -> bu tur numarasına kadar saldırılamaz
     fx.setdefault("akinci_chain", None)  # ikinci saldırı hakkı olan oyuncu
+    fx.setdefault("joker_used", [])  # jokerini kullanan oyuncular
+    fx.setdefault("joker", None)  # {"turn": id, "player": id, "removed": [...]} | {..., "range": [lo, hi]}
     match.effects = fx
     return fx
 
@@ -222,10 +224,21 @@ def _enter_idle(match, now, rng=random):
     _bump(match)
 
 
+def question_difficulty(match, defender_id=None, gate=None):
+    """Sorular giderek zorlaşır: kuşatmada kapı sırasına, normal oyunda tur sayısına göre."""
+    if gate is not None:
+        order = [code for code, _ in GATES].index(gate)
+        return (1, 1, 2, 2, 3)[order]
+    n = match.turns.count() + 1
+    return 1 if n <= 4 else 2 if n <= 11 else 3
+
+
 def _create_turn(match, attacker, defender_id, target, now, rng, *, force_category=None, time_limit=None,
                  stage=1, stages=1, ability="", hidden=False, duel=False, gate=None, started_at=None, extra=0):
     used = match.turns.values_list("question_id", flat=True)
-    question = pick_question(match.recent_categories, used, rng, force_category=force_category)
+    question = pick_question(
+        match.recent_categories, used, rng, force_category=force_category, difficulty=question_difficulty(match, gate=gate)
+    )
     match.recent_categories = (match.recent_categories + [question.category])[-10:]
     turn = MatchTurn.objects.create(
         match=match,
@@ -651,6 +664,51 @@ def ability_block_reason(match, player, payload=None):
     if key == "seyhulislam" and payload is not None and payload.get("chosen_category") not in Category.values:
         return "Geçerli bir kategori seçmelisin."
     return None
+
+
+JOKER_REMOVE = 2  # çoktan seçmelide elenen yanlış şık sayısı
+JOKER_RANGE = 0.5  # sayısal tahminde ipucu aralığı: doğru cevap ± %50
+
+
+def joker_block_reason(match, player, now):
+    if match.status != Match.Status.IN_PROGRESS:
+        return "Maç sürmüyor."
+    if str(player.id) in _fx(match)["joker_used"]:
+        return "Jokerini zaten kullandın."
+    turn = _latest_turn(match)
+    if turn is None or turn.status != TurnStatus.ANSWERING:
+        return "Joker yalnızca soru ekrandayken kullanılır."
+    if player.id not in (turn.attacker_id, turn.defender_id):
+        return "Bu soruda yarışmıyorsun."
+    role = "attacker" if player.id == turn.attacker_id else "defender"
+    if getattr(turn, f"{role}_answered_at") is not None:
+        return "Bu soruyu zaten cevapladın."
+    if turn.question_started_at > now:
+        return "Soru henüz başlamadı."
+    return None
+
+
+def use_joker(match, player, now, rng=random):
+    """Yarı yarıya (2 yanlış şık elenir) ya da sayısal tahminde aralık ipucu. Maçta bir kez."""
+    _require_in_progress(match)
+    reason = joker_block_reason(match, player, now)
+    if reason:
+        raise GameError("joker_unavailable", reason, 409)
+    turn = _latest_turn(match)
+    q = turn.question
+    joker = {"turn": str(turn.id), "player": str(player.id)}
+    if q.question_type == QuestionType.MULTIPLE_CHOICE:
+        wrong = [i for i in range(len(q.options)) if i != q.correct_option_index]
+        joker["removed"] = sorted(rng.sample(wrong, min(JOKER_REMOVE, len(wrong))))
+    else:
+        answer = float(q.numeric_answer)
+        spread = abs(answer) * JOKER_RANGE
+        offset = rng.uniform(-spread * 0.6, spread * 0.6)  # aralık doğru cevabın ortasında olmasın
+        joker["range"] = [round(answer - spread + offset, 2), round(answer + spread + offset, 2)]
+    fx = _fx(match)
+    fx["joker_used"].append(str(player.id))
+    fx["joker"] = joker
+    _bump(match)
 
 
 def activate_ability(match, player, payload, now, rng=random):

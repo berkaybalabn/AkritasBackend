@@ -58,6 +58,23 @@ def _revealed_turn(turn):
     }
 
 
+def _joker_view(match, viewer, now):
+    """Oyuncunun tek kullanımlık jokeri. İpucu yalnızca onu kullanan oyuncuya görünür."""
+    fx = engine._fx(match)
+    mine = str(viewer.id) in fx["joker_used"]
+    hint = fx["joker"] if fx["joker"] and fx["joker"]["player"] == str(viewer.id) else None
+    turn = match.turns.order_by("-turn_number").first()
+    if hint and (turn is None or str(turn.id) != hint["turn"] or turn.status != MatchTurn.Status.ANSWERING):
+        hint = None
+    reason = engine.joker_block_reason(match, viewer, now)
+    return {
+        "used": mine,
+        "usable": reason is None,
+        "reason": reason,
+        "hint": {"removed_options": hint.get("removed"), "range": hint.get("range")} if hint else None,
+    }
+
+
 def _ability_view(match, viewer):
     key = viewer.avatar if viewer.avatar in ABILITIES else None
     if key is None:
@@ -200,6 +217,7 @@ def build_state(match, viewer, now):
         "turn_count": match.turns.count(),
         "attackable": attackable,
         "ability": _ability_view(match, viewer),
+        "joker": _joker_view(match, viewer, now),
         "effects": {
             "armed_by": armed["player"] if armed else None,
             "armed_ability": armed["ability"] if armed else None,

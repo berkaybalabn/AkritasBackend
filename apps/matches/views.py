@@ -165,6 +165,13 @@ class AbilityActivateView(APIView):
         return Response(state)
 
 
+class JokerView(APIView):
+    @extend_schema(request=None, responses={200: OpenApiTypes.OBJECT})
+    def post(self, request, match_id):
+        state, _ = _run(request, match_id, lambda m, now: engine.use_joker(m, request.user, now))
+        return Response(state)
+
+
 class MatchLeaveView(APIView):
     @extend_schema(request=None, responses={200: OpenApiTypes.OBJECT})
     def post(self, request, match_id):
